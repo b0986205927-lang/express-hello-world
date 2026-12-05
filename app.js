@@ -14,7 +14,28 @@ const LINEPAY_PERSONAL_INFO = 'LINE Pay 個人轉帳：即將開放，目前請�
 
 const client = new line.Client(config);
 const app = express();
+const fs = require('fs');
+const path = require('path');
 
+// ================= 190 則防爆熔斷設定 =================
+const COUNTER_FILE = path.join(__dirname, 'line_push_counter.json');
+const MAX_LINE_PUSH = 190; // 滿 190 則自動鎖住 LINE 推播，留 10 則緩衝
+let printerPrintQueue = []; // 存放轉給熱感應出單機列印的警告單
+
+function getPushState() {
+  const thisMonth = new Date().toISOString().slice(0, 7); // 例如 "2026-12"
+  try {
+    if (fs.existsSync(COUNTER_FILE)) {
+      const data = JSON.parse(fs.readFileSync(COUNTER_FILE, 'utf8'));
+      if (data.month === thisMonth) return data;
+    }
+  } catch (e) {}
+  return { month: thisMonth, count: 0 };
+}
+
+function savePushState(state) {
+  fs.writeFileSync(COUNTER_FILE, JSON.stringify(state, null, 2));
+}
 const menuDB = [
   { item_id: 'M01', category: '主食便當區', name: '招牌排骨飯', price: 110, is_sold_out: false, need_drink_options: false },
   { item_id: 'M02', category: '主食便當區', name: '香酥雞腿飯', price: 120, is_sold_out: false, need_drink_options: false },
@@ -26,7 +47,41 @@ const menuDB = [
 const cartDB = new Map();
 const pendingDepositDB = new Map();
 const ordersDB = [];
+// 【統一警告入口】以後程式要傳警告給老闆，全部呼叫這個函式！
+async function sendBossWarning(orderId, reasonText) {
+  const state = getPushState();
 
+  if (state.count < MAX_LINE_PUSH) {
+    // ✅ 1～190 則內：正常用 LINE 推播警告給老闆
+    if (OWNER_USER_ID) {
+      await client.pushMessage(OWNER_USER_ID, {
+        type: 'text',
+        text: ⚠️ 異常取餐警告\n單號：${orderId}\n原因：${reasonText}\n(本月額度：${state.count + 1}/190)
+      });
+    }
+    state.count += 1;
+    savePushState(state);
+    console.log(`[LINE推播成功] 本月累計：${state.count}/190`);
+  } else {
+    // 🔒 滿 190 則後：自動鎖住 LINE，改丟進「出單機列印佇列」
+    printerPrintQueue.push({
+      id: Date.now(),
+      title: '⚠️ 異常取餐警告 - LINE 額度已滿轉出單',
+      orderId: orderId,
+      reason: reasonText,
+      time: new Date().toLocaleTimeString('zh-TW', { hour12: false }),
+      beep: true // 提醒前端出單機蜂鳴器嗶嗶叫
+    });
+    console.log(`[LINE已鎖定] 滿 190 則，已轉出單機列印警告：單號 ${orderId}`);
+  }
+}
+
+// 讓店家的接單網頁每隔 3 秒來抓一次有沒有「轉出單警告」要印
+app.get('/api/printer-warnings', (req, res) => {
+  const jobs = [...printerPrintQueue];
+  printerPrintQueue = []; // 抓走就清空，避免重複印出
+  res.json({ warnings: jobs });
+});
 function addToCart(userId, item, options) {
   const opt = options || '';
   const cart = cartDB.get(userId) || [];
@@ -429,25 +484,11 @@ async function finalizeOrder(event, userId, pickupTime, paymentStatus) {
 
   cartDB.delete(userId);
 
-  if (OWNER_USER_ID) {
-    await client.pushMessage(OWNER_USER_ID, {
-      type: 'text',
-      text:
-        '新訂單！' +
-        orderId +
-        '\n顧客：' +
-        userName +
-        '\n取餐時間：' +
-        pickupTime +
-        '\n付款狀態：' +
-        paymentStatus +
-        '\n---\n' +
-        summary.summaryText +
-        '\n---\n總金額：$' +
-        summary.totalAmount,
-    });
-  }
-
+  
+await sendBossWarning(
+  orderId,
+  `新訂單：${userName}｜取餐：${pickupTime}｜付款：${paymentStatus}｜$${summary.totalAmount}\n${summary.summaryText}`
+);
   return client.replyMessage(event.replyToken, {
     type: 'flex',
     altText: '訂單成立通知',
