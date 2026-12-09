@@ -80,7 +80,7 @@ async function sendBossWarning(orderId, reasonText) {
   if (state.count < MAX_LINE_PUSH) {
     // ✅ 1～190 則內：正常用 LINE 推播警告給老闆
     if (OWNER_USER_ID) {
-      await channels.default client.pushMessage(OWNER_USER_ID, {
+      await channels.default.client.pushMessage(OWNER_USER_ID, {
         type: 'text',
       text: `⚠️ 異常取餐警告\n單號：${orderId}\n原因：${reasonText}\n(本月額度：${state.count + 1}/190)`
       });
