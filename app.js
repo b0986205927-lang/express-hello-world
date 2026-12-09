@@ -12,7 +12,7 @@ const channels = {
       channelSecret: process.env.CHANNEL_SECRET,
     }),
   },
-  mwei: {
+  mwei: { 
     channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
     channelSecret: process.env.MWEI_CHANNEL_SECRET,
     client: new line.Client({
