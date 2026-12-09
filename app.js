@@ -1,18 +1,44 @@
 const express = require('express');
 const line = require('@line/bot-sdk');
 
-const config = {
-  channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
-  channelSecret: process.env.CHANNEL_SECRET,
+const crypto = require('crypto');
+
+const channels = {
+  default: {
+    channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
+    channelSecret: process.env.CHANNEL_SECRET,
+    client: new line.Client({
+      channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
+      channelSecret: process.env.CHANNEL_SECRET,
+    }),
+  },
+  mwei: {
+    channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
+    channelSecret: process.env.MWEI_CHANNEL_SECRET,
+    client: new line.Client({
+      channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
+      channelSecret: process.env.MWEI_CHANNEL_SECRET,
+    }),
+  },
 };
 
-const OWNER_USER_ID = process.env.OWNER_USER_ID || '';
-const BANK_INFO = '銀行代號：807（永豐）\n帳號：159—018—00016117';
-const TWQR_INFO = 'TWQR 掃碼／行動銀行轉帳：同上方帳號(或掃描店面 TWQR 立牌)';
-const LINEPAY_PERSONAL_INFO = 'LINE Pay 個人轉帳：即將開放，目前請先使用上方銀行轉帳 / TWQR';
+function detectChannelKey(rawBody, signature) {
+  if (!signature) return null;
+  for (const [key, ch] of Object.entries(channels)) {
+    if (!ch.channelSecret) continue;
+    const hash = crypto
+      .createHmac('sha256', ch.channelSecret)
+      .update(rawBody)
+      .digest('base64');
+    const sigBuf = Buffer.from(signature);
+    const hashBuf = Buffer.from(hash);
+    if (sigBuf.length === hashBuf.length && crypto.timingSafeEqual(sigBuf, hashBuf)) {
+      return key;
+    }
+  }
+  return null;
+}
 
-
-const client = new line.Client(config);
 const app = express();
 const fs = require('fs');
 const path = require('path');
@@ -54,7 +80,7 @@ async function sendBossWarning(orderId, reasonText) {
   if (state.count < MAX_LINE_PUSH) {
     // ✅ 1～190 則內：正常用 LINE 推播警告給老闆
     if (OWNER_USER_ID) {
-      await client.pushMessage(OWNER_USER_ID, {
+      await channels.default client.pushMessage(OWNER_USER_ID, {
         type: 'text',
       text: `⚠️ 異常取餐警告\n單號：${orderId}\n原因：${reasonText}\n(本月額度：${state.count + 1}/190)`
       });
@@ -522,7 +548,7 @@ await sendBossWarning(
   });
 }
 
-async function handleEvent(event) {
+async function handleEvent(event, activeClient = channels.default.client) {。
   if (!event || !event.source) {
     return Promise.resolve(null);
   }
@@ -542,7 +568,7 @@ async function handleEvent(event) {
         return m.item_id === itemId && !m.is_sold_out;
       });
       if (!item) {
-        return client.replyMessage(event.replyToken, {
+        return activeClient.replyMessage(event.replyToken, {
           type: 'text',
           text: '不好意思，這道餐點暫時售完囉！',
         });
