@@ -548,7 +548,7 @@ await sendBossWarning(
   });
 }
 
- async function handleEvent(event) {。
+ async function handleEvent(event) {
   if (!event || !event.source) {
     return Promise.resolve(null);
   }
