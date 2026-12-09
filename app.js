@@ -725,15 +725,39 @@ await sendBossWarning(
   return Promise.resolve(null);
 }
 
-app.post('/callback', line.middleware(config), function (req, res) {
-  Promise.all(req.body.events.map(handleEvent))
-    .then(function (result) {
-      res.json(result);
-    })
-    .catch(function (err) {
-      console.error(err);
-      res.status(500).end();
-    });
+app.post(
+  '/callback',
+  express.raw({ type: 'application/json' }),
+  function (req, res) {
+    const signature = req.headers['x-line-signature'];
+    const rawBody = req.body;
+    const channelKey = detectChannelKey(rawBody, signature);
+
+    if (!channelKey) {
+      console.error('Signature validation failed for all configured channels');
+      return res.status(401).send('Signature validation failed');
+    }
+
+    let body;
+    try {
+      body = JSON.parse(rawBody.toString('utf8'));
+    } catch (e) {
+      return res.status(400).send('Invalid JSON');
+    }
+
+    const activeClient = channels[channelKey].client;
+    const events = Array.isArray(body.events) ? body.events : [];
+
+    Promise.all(events.map((ev) => handleEvent(ev, activeClient)))
+      .then(function (result) {
+        res.json(result);
+      })
+      .catch(function (err) {
+        console.error(err);
+        res.status(500).end();
+      });
+  }
+);
 });
 
 const port = process.env.PORT || 3000;
