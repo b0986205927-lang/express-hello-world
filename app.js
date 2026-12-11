@@ -42,61 +42,11 @@ function detectChannelKey(rawBody, signature) {
   return null;
 }
 
-const channels = {
-  default: {
-    channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
-    channelSecret: process.env.CHANNEL_SECRET,
-    client: new line.Client({
-      channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
-      channelSecret: process.env.CHANNEL_SECRET,
-    }),
-  },
-  mwei: {
-    channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
-    channelSecret: process.env.MWEI_CHANNEL_SECRET,
-    client: new line.Client({
-      channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
-      channelSecret: process.env.MWEI_CHANNEL_SECRET,
-    }),
-  },
-};
 
-function detectChannelKey(rawBody, signature) {
-  if (!signature) return null;
-  for (const [key, ch] of Object.entries(channels)) {
-    if (!ch.channelSecret) continue;
-    const hash = crypto
-      .createHmac('sha256', ch.channelSecret)
-      .update(rawBody)
-      .digest('base64');
-    const sigBuf = Buffer.from(signature);
-    const hashBuf = Buffer.from(hash);
-    if (sigBuf.length === hashBuf.length && crypto.timingSafeEqual(sigBuf, hashBuf)) {
-      return key;
-    }
-  }
-  return null;
-}
+  
 
 const app = express();
-18:50 正  （沅） sendBossWarning。
 
-18:58 正  （沅） await channels.default.client.pushMessage(
-19:03 正  （沅） handleEvent
-
-19:06 正  （沅） (event, activeClient = channels.default.client) {。
-19:09 正  （沅） client.replyMessage
-
-19:12 正  （沅） active
-
-19:18 正  （沅）  return
-19:21 正  （沅） return activeClient.replyMessage(event.replyToken, {
-19:33 正  （沅） handleEvent
-
-19:45 正  （沅）  client
-
-20:03 正  （沅）  async function handleEvent(event) {。
-20:32 正  （沅） app.post(
   '/callback',
   express.raw({ type: 'application/json' }),
   function (req, res) {
@@ -129,12 +79,7 @@ const app = express();
       });
   }
 );
-2026.12.11 星期五
-11:01 正  （沅） channels
 
-11:02 正  （沅） detectChannelKey
-
-11:15 正  （沅） function detectChannelKey(rawBody, signature) {
   if (!signature || !rawBody) return null;
 
   for (const [key, ch] of Object.entries(channels)) {
