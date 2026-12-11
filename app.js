@@ -715,7 +715,7 @@ await sendBossWarning(
     }
 
     if (userText === '我要點餐') {
-    return sendMenuFlex(event.replyToken, activeClient);  
+    sendMenuFlex(event.replyToken, activeClient)
     }
 
     if (userText === '購物車') {
