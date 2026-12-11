@@ -22,42 +22,25 @@ const channels = {
   },
 };
 
-2026.12.05 星期六
-19:05 正  （沅） await sendBossWarning(orderId, '重複掃描取餐 / 異常操作');
-19:06 正  （沅） client.pushMessage(OWNER_USER_ID, ...)
+function detectChannelKey(rawBody, signature) {
+  if (!signature || !rawBody) return null;
 
-19:10 正  （沅） OWNER_USER_ID
+  for (const [key, ch] of Object.entries(channels)) {
+    const secret = ch.channelSecret ? ch.channelSecret.trim() : '';
+    if (!secret) continue;
 
-19:15 正  （沅） pushMessage
+    const hash = crypto
+      .createHmac('sha256', secret)
+      .update(rawBody)
+      .digest('base64');
 
-19:33 正  （沅） await sendBossWarning(
-  orderId,
-  `新訂單：${userName}｜取餐：${pickupTime}｜付款：${paymentStatus}｜$${summary.totalAmount}\n${summary.summaryText}`
-);
-19:44 正  （沅） text: `⚠️ 異常取餐警告\n單號：${orderId}\n原因：${reasonText}\n(本月額度：${state.count + 1}/190)`
-20:30 正  （沅）  /callback 
+    if (hash === signature) {
+      return key;
+    }
+  }
 
-20:33 正  （沅） https://express-hello-world-eida.onrender.com/callback
-
-2026.12.09 星期三
-17:40 正  （沅） https://express-hello-world-eida.onrender.com/callback
-
-17:53 正  （沅）  MWEI_CHANNEL_ACCESS_TOKEN
-
-17:53 正  （沅）  MWEI_CHANNEL_ACCESS_TOKEN，VALUE 
-
-17:58 正  （沅）  Channel secret
-
-18:04 正  （沅） MWEI_CHANNEL_SECRET。
-
-18:07 正  （沅） 743a11372431e31a1b513fdda8593e74
-
-18:08 正  （沅） MWEI_CHANNEL_ACCESS_TOKEN
-18:11 正  （沅） BCmjyI6snF37oIr5ITM8iRNREXLB59QHCHt8HK4MvtVcVJJbxUIbcAm5JtauusS6Qc9bZcMbS72jd6VTHhIGcwv0vuohDL2Ngt7NiiW1z/WWMvTWWoCW+XDCkZinMsjKXWpjc0iKtmc3ziLnk7gX+gdB04t89/10/w1cDnyilFU=
-
-18:13 正  （沅） BCmjyI6snF37oIr5ITM8iRNREXLB59QHCHt8HK4MvtVcVJJbxUIbcAm5JtauusS6Qc9bZcMbS72jd6VTHhIGcwv0vuohDL2Ngt7NiiW1z/WWMvTWWoCW+XDCkZinMsjKXWpjc0iKtmc3ziLnk7gX+gdB04t89/10/w1cDnyilFU=
-
-18:42 正  （沅） const crypto = require('crypto');
+  return null;
+}
 
 const channels = {
   default: {
