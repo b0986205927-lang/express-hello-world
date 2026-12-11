@@ -22,6 +22,62 @@ const channels = {
   },
 };
 
+2026.12.05 星期六
+19:05 正  （沅） await sendBossWarning(orderId, '重複掃描取餐 / 異常操作');
+19:06 正  （沅） client.pushMessage(OWNER_USER_ID, ...)
+
+19:10 正  （沅） OWNER_USER_ID
+
+19:15 正  （沅） pushMessage
+
+19:33 正  （沅） await sendBossWarning(
+  orderId,
+  `新訂單：${userName}｜取餐：${pickupTime}｜付款：${paymentStatus}｜$${summary.totalAmount}\n${summary.summaryText}`
+);
+19:44 正  （沅） text: `⚠️ 異常取餐警告\n單號：${orderId}\n原因：${reasonText}\n(本月額度：${state.count + 1}/190)`
+20:30 正  （沅）  /callback 
+
+20:33 正  （沅） https://express-hello-world-eida.onrender.com/callback
+
+2026.12.09 星期三
+17:40 正  （沅） https://express-hello-world-eida.onrender.com/callback
+
+17:53 正  （沅）  MWEI_CHANNEL_ACCESS_TOKEN
+
+17:53 正  （沅）  MWEI_CHANNEL_ACCESS_TOKEN，VALUE 
+
+17:58 正  （沅）  Channel secret
+
+18:04 正  （沅） MWEI_CHANNEL_SECRET。
+
+18:07 正  （沅） 743a11372431e31a1b513fdda8593e74
+
+18:08 正  （沅） MWEI_CHANNEL_ACCESS_TOKEN
+18:11 正  （沅） BCmjyI6snF37oIr5ITM8iRNREXLB59QHCHt8HK4MvtVcVJJbxUIbcAm5JtauusS6Qc9bZcMbS72jd6VTHhIGcwv0vuohDL2Ngt7NiiW1z/WWMvTWWoCW+XDCkZinMsjKXWpjc0iKtmc3ziLnk7gX+gdB04t89/10/w1cDnyilFU=
+
+18:13 正  （沅） BCmjyI6snF37oIr5ITM8iRNREXLB59QHCHt8HK4MvtVcVJJbxUIbcAm5JtauusS6Qc9bZcMbS72jd6VTHhIGcwv0vuohDL2Ngt7NiiW1z/WWMvTWWoCW+XDCkZinMsjKXWpjc0iKtmc3ziLnk7gX+gdB04t89/10/w1cDnyilFU=
+
+18:42 正  （沅） const crypto = require('crypto');
+
+const channels = {
+  default: {
+    channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
+    channelSecret: process.env.CHANNEL_SECRET,
+    client: new line.Client({
+      channelAccessToken: process.env.CHANNEL_ACCESS_TOKEN,
+      channelSecret: process.env.CHANNEL_SECRET,
+    }),
+  },
+  mwei: {
+    channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
+    channelSecret: process.env.MWEI_CHANNEL_SECRET,
+    client: new line.Client({
+      channelAccessToken: process.env.MWEI_CHANNEL_ACCESS_TOKEN,
+      channelSecret: process.env.MWEI_CHANNEL_SECRET,
+    }),
+  },
+};
+
 function detectChannelKey(rawBody, signature) {
   if (!signature) return null;
   for (const [key, ch] of Object.entries(channels)) {
@@ -36,6 +92,82 @@ function detectChannelKey(rawBody, signature) {
       return key;
     }
   }
+  return null;
+}
+
+const app = express();
+18:50 正  （沅） sendBossWarning。
+
+18:58 正  （沅） await channels.default.client.pushMessage(
+19:03 正  （沅） handleEvent
+
+19:06 正  （沅） (event, activeClient = channels.default.client) {。
+19:09 正  （沅） client.replyMessage
+
+19:12 正  （沅） active
+
+19:18 正  （沅）  return
+19:21 正  （沅） return activeClient.replyMessage(event.replyToken, {
+19:33 正  （沅） handleEvent
+
+19:45 正  （沅）  client
+
+20:03 正  （沅）  async function handleEvent(event) {。
+20:32 正  （沅） app.post(
+  '/callback',
+  express.raw({ type: 'application/json' }),
+  function (req, res) {
+    const signature = req.headers['x-line-signature'];
+    const rawBody = req.body;
+    const channelKey = detectChannelKey(rawBody, signature);
+
+    if (!channelKey) {
+      console.error('Signature validation failed for all configured channels');
+      return res.status(401).send('Signature validation failed');
+    }
+
+    let body;
+    try {
+      body = JSON.parse(rawBody.toString('utf8'));
+    } catch (e) {
+      return res.status(400).send('Invalid JSON');
+    }
+
+    const activeClient = channels[channelKey].client;
+    const events = Array.isArray(body.events) ? body.events : [];
+
+    Promise.all(events.map((ev) => handleEvent(ev, activeClient)))
+      .then(function (result) {
+        res.json(result);
+      })
+      .catch(function (err) {
+        console.error(err);
+        res.status(500).end();
+      });
+  }
+);
+2026.12.11 星期五
+11:01 正  （沅） channels
+
+11:02 正  （沅） detectChannelKey
+
+11:15 正  （沅） function detectChannelKey(rawBody, signature) {
+  if (!signature || !rawBody) return null;
+
+  for (const [key, ch] of Object.entries(channels)) {
+    const secret = ch.channelSecret ? ch.channelSecret.trim() : '';
+    if (!secret) continue;
+
+    const hash = crypto
+      .createHmac('sha256', secret)
+      .update(rawBody)
+      .digest('base64');
+
+    if (hash === signature) {
+      return key;
+    }
+  }
+
   return null;
 }
 
