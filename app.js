@@ -240,7 +240,8 @@ function sendMenuFlex(replyToken) {
     };
   });
 
-  return client.replyMessage(replyToken, {
+  return activeClient.
+.replyMessage(replyToken, {
     type: 'flex',
     altText: '今日菜單',
     contents: {
@@ -704,7 +705,7 @@ await sendBossWarning(
 
     if (pendingDepositDB.has(userId)) {
       if (!/^\d{5}$/.test(userText)) {
-        return client.replyMessage(event.replyToken, {
+     return activeClient.replyMessage(event.replyToken, {
           type: 'text',
           text: '請輸入 5 碼數字的「轉帳帳號末五碼」（例如：12345）。',
         });
@@ -715,11 +716,13 @@ await sendBossWarning(
     }
 
     if (userText === '我要點餐') {
-      return sendMenuFlex(event.replyToken);
+    return sendMenuFlex(event.replyToken, activeClient);  
     }
 
     if (userText === '購物車') {
-      return sendCartFlex(event.replyToken, userId, '目前購物車');
+     
+return sendCartFlex(event.replyToken, userId, '目前購物車', activeClient)
+
     }
 
     if (userText === '去結帳' || userText === '結帳') {
