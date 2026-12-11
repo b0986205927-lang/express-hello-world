@@ -476,7 +476,7 @@ function sendTransferOptionsFlex(replyToken, pickupTime, totalAmount, method, is
           },
         },
       ]
-    : [
+    contents : [
         {
           type: 'button',
           style: 'primary',
