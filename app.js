@@ -46,7 +46,7 @@ function detectChannelKey(rawBody, signature) {
   
 
 const app = express();
-
+ app.post (
   '/callback',
   express.raw({ type: 'application/json' }),
   function (req, res) {
