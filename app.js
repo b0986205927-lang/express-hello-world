@@ -79,7 +79,7 @@ const app = express();
       });
   }
 );
-
+function detectChannelKey(rawBody, signature) {
   if (!signature || !rawBody) return null;
 
   for (const [key, ch] of Object.entries(channels)) {
@@ -97,7 +97,7 @@ const app = express();
   }
 
   return null;
-
+}
 const fs = require('fs');
 const path = require('path');
 
