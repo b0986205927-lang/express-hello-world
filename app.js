@@ -240,8 +240,7 @@ function sendMenuFlex(replyToken) {
     };
   });
 
-  return activeClient.
-.replyMessage(replyToken, {
+  return activeClient.replyMessage(replyToken, {
     type: 'flex',
     altText: '今日菜單',
     contents: {
