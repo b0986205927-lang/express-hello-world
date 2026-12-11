@@ -97,8 +97,6 @@ const app = express();
   }
 
   return null;
-}
-
 
 const fs = require('fs');
 const path = require('path');
