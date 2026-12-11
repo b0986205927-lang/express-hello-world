@@ -99,7 +99,7 @@ const app = express();
   return null;
 }
 
-const app = express();
+
 const fs = require('fs');
 const path = require('path');
 
