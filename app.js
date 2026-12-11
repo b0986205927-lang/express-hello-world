@@ -202,7 +202,7 @@ function getCartSummary(userId) {
   };
 }
 
-function sendMenuFlex(replyToken) {
+function sendMenuFlex(replyToken, activeClient) {
   const itemBoxes = menuDB.map(function (m) {
     return {
       type: 'box',
