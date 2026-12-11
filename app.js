@@ -606,7 +606,7 @@ await sendBossWarning(
   });
 }
 
- async function handleEvent(event) {
+ async function handleEvent(event, activeClient) {。
   if (!event || !event.source) {
     return Promise.resolve(null);
   }
@@ -617,7 +617,7 @@ await sendBossWarning(
     const action = params.get('action');
 
     if (action === 'open_menu') {
-      return sendMenuFlex(event.replyToken);
+  return sendMenuFlex(event.replyToken, activeClient);。 
     }
 
     if (action === 'add_item') {
